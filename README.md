@@ -7,6 +7,8 @@ period and run 5,000 trials in a browser worker. Close the tab, come back
 and reopen the last result. The sample uses twelve weeks of synthetic
 sales. You can try it without an account or an API key.
 
+[Plan from your own weekly totals](#use-your-own-weekly-totals) or [download the sample CSV](public/weeks.csv).
+
 Already have an app? [Copy the worker into a page](#use-the-worker-in-another-nextjs-app) or [try the same input on a server](HANDOFF.md).
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fprimitivesystemsdev%2Fnextjs-web-worker)
@@ -40,6 +42,27 @@ The [chart](lib/distribution.ts) counts all possible sequences of sampled
 weeks. The [worker](lib/forecast.worker.ts) draws a reproducible sample,
 so its percentiles can differ slightly. Both treat past weeks as independent
 and ignore trends and seasonality.
+
+## Use your own weekly totals
+
+Open [the weekly planner](http://localhost:3000/weekly/) on the development server.
+Choose **Open CSV** or paste weekly sales for one product. Keep the `week,units`
+header. Use 4–520 consecutive Mondays, oldest first, and whole counts up to
+1,000,000. The limit is 16 KB of UTF-8. Missing weeks need a real count.
+Treating a gap as zero can make the forecast too low.
+
+Select the lead time in weeks. With the [sample](public/weeks.csv), four weeks
+and 180 units on hand, expect a target of 199 and a gap of 19. Ten weeks gives
+a target of 484. Stock on hand changes the gap. It doesn't change the forecast.
+The model draws past weeks independently. Check for promotions, seasons and
+weeks when stock ran out before you rely on it.
+
+This page runs entirely in the tab. The app keeps the CSV out of URLs, browser
+storage, replay files and server requests. Choose **Clear** on a shared device.
+To keep a calculation going after you close the tab, start from the same CSV
+in [Python](https://github.com/primitivesystemsdev/examples/tree/main/python/stockroom)
+or [Node.js](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
+Use a private directory for your own data.
 
 ## Use the worker in another Next.js app
 
@@ -78,7 +101,7 @@ export default function ForecastPage() {
 
 Open `/forecast` and click **Run**. Expect 199 units. Each hook runs one
 worker at a time. Canceling or leaving the page stops it. **Run again**
-starts from scratch with the same input. Nothing goes into browser storage.
+starts from scratch with the same input. Call `reset()` when the input changes. A worker that hasn't replied within 15 seconds stops and sets `error`. Nothing goes into browser storage.
 To try another series, replace `history` with at least four weekly counts
 and check the [input limits](lib/demand.ts).
 
@@ -98,7 +121,7 @@ reload.
 | Finish after a serverless request ends | [Bring the same input to a Next.js server](HANDOFF.md), save it in PostgreSQL and let its owner review the cost before approving a Primitive job. |
 
 The deployed demo is static. It saves the sample in this browser and never
-submits a hosted job. It accepts only the built-in sales history.
+submits a hosted job. Only the built-in sample supports saving and downloading a replay.
 
 ## Test and build
 

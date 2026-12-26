@@ -1,0 +1,46 @@
+.sheet { align-items: stretch; }
+.sheet > section { min-width: 0; }
+.tools, .summary, .settings label { display: flex; align-items: center; gap: 14px; }
+.tools button, .summary button { margin: 0; min-height: 40px; white-space: nowrap; }
+.open { background: var(--paper); border: 1px solid var(--hair); padding: 7px 16px; border-radius: 9px; font-weight: 550; }
+.open:hover { border-color: var(--green); }
+.hint { margin-top: 13px; color: var(--muted); font-size: .94rem; }
+.hint a { display: inline-block; color: var(--green); }
+.label { display: block; font-size: .9rem; font-weight: 550; margin: 23px 0 8px; }
+.sheet textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  min-height: 128px;
+  max-height: 55vh;
+  border: 1px solid #b2c4b6;
+  border-radius: 10px;
+  background: #f8faf6;
+  color: var(--ink);
+  padding: 13px 16px;
+  font: 1rem/1.55 var(--mono);
+}
+.sheet textarea[aria-invalid="true"] { border-color: #a33015; }
+.summary { justify-content: space-between; flex-wrap: wrap; gap: 0 12px; font-size: .88rem; color: var(--muted); margin: 6px 0 14px; }
+.warning { color: #a33015; }
+.history { border-top: 1px solid var(--hair); padding-top: 24px; }
+.bars { display: flex; align-items: end; gap: clamp(2px, .55vw, 8px); height: 88px; border-bottom: 1px solid #b2c4b6; }
+.bars span { background: var(--green); flex: 1; border-radius: 3px 3px 0 0; }
+.caption { justify-content: space-between; margin-top: 10px; font-size: .86rem; flex-wrap: wrap; color: var(--muted); }
+.caption strong { color: var(--ink); }
+.settings { display: grid; gap: 12px; padding: 20px 0; }
+.settings label { justify-content: space-between; flex-wrap: wrap; row-gap: 4px; }
+.settings input, .settings select { background: #f7faf1; border: 1px solid transparent; color: var(--ink); width: 8.8rem; min-height: 44px; padding: 8px 11px; border-radius: 8px; font: 550 1rem/1.2 var(--mono); }
+.settings input[aria-invalid="true"] { border-color: var(--rust); }
+.settings span { color: #ffe3ca; font-size: .92rem; }
+.settings span:empty { display: none; }
+.total { font-size: clamp(2.3rem, 4.6vw, 3.38rem); overflow-wrap: anywhere; line-height: 1.25; margin: 6px 0; }
+@media (max-width: 480px) {
+  .tools { gap: 10px; }
+  .open { padding-inline: 10px; }
+  .settings label { font-size: .95rem; }
+  .settings input, .settings select { width: 8rem; }
+}
+@media (forced-colors: active) {
+  .bars span { background: CanvasText; forced-color-adjust: none; }
+}
