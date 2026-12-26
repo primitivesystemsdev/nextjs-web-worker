@@ -1,0 +1,10 @@
+.next/
+.vercel/
+node_modules/
+out/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+.env*
+.DS_Store
+forecast-replay.json
