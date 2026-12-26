@@ -1,23 +1,31 @@
 # Stockroom · Next.js Web Worker example
 
-[Try the stock planner](https://primitive-stockroom.vercel.app/) · [Use this template](https://github.com/primitivesystemsdev/nextjs-web-worker/generate)
+Your next delivery is four weeks away. Will 180 units last?
+[Open the weekly planner](https://primitive-stockroom.vercel.app/weekly/) and
+select **Run 5,000 trials**. With twelve weeks of sample sales, **199 units**
+cover at least 90% of the simulated totals. The gap is **19 units**.
+Check incoming deliveries and stock already promised to customers before ordering.
 
-How many units would cover nine out of ten possible months? Pick a forecast
-period and run 5,000 trials in a browser worker. Close the tab, come back
-and reopen the last result. The sample uses twelve weeks of synthetic
-sales. You can try it without an account or an API key.
-
-[Plan from your own weekly totals](#use-your-own-weekly-totals) or [download the sample CSV](public/weeks.csv).
+[Use your own sales](#use-your-own-weekly-totals) or [save a sample for later](https://primitive-stockroom.vercel.app/).
+The forecast runs in a Web Worker in your tab. No account or API key needed.
 
 Already have an app? [Copy the worker into a page](#use-the-worker-in-another-nextjs-app) or [try the same input on a server](HANDOFF.md).
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fprimitivesystemsdev%2Fnextjs-web-worker)
+## Deploy your own copy
+
+Vercel creates a Git repository for you. Review the destination and hosting
+costs first. For a GitHub copy without hosting, choose
+[Use this template](https://github.com/primitivesystemsdev/nextjs-web-worker/generate) instead.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fprimitivesystemsdev%2Fnextjs-web-worker&demo-title=Weekly%20stock%20planner&demo-url=https%3A%2F%2Fprimitive-stockroom.vercel.app%2Fweekly%2F&demo-description=Open%20the%20planner%20and%20run%205%2C000%20trials%20with%20the%20sample.%20Expect%20199%20units%20for%20four%20weeks%2C%2019%20more%20than%20the%20stock%20on%20hand.)
+
+On your new site, open `/weekly/` and repeat the four-week check above.
 
 ## Run it locally
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
-From an empty parent directory, download the template and enter it.
-Skip this block if you've already cloned it.
+Already made a copy? Open its local clone and skip the next block.
+Otherwise, run it from an empty parent directory to get the example directly.
 
 ```sh
 npx --workspaces=false --yes --ignore-scripts create-next-app@16.5.2 stockroom \
@@ -60,17 +68,21 @@ Stop the codespace when done. Save changes elsewhere before deleting it to end s
 
 ## Use your own weekly totals
 
-Open [the weekly planner](http://localhost:3000/weekly/) on the development server.
-Choose **Open CSV** or paste weekly sales for one product. Keep the `week,units`
-header. Use 4–520 consecutive Mondays, oldest first, and whole counts up to
+In [the weekly planner](https://primitive-stockroom.vercel.app/weekly/) or
+[on localhost](http://localhost:3000/weekly/), choose **Open CSV** or paste
+weekly sales for one product at one location. Keep the [sample](public/weeks.csv)
+`week,units` header. Use 4–520 consecutive Mondays, oldest first, and whole counts up to
 1,000,000. The limit is 16 KB of UTF-8. Missing weeks need a real count.
 Treating a gap as zero can make the forecast too low.
 
-Select the lead time in weeks. With the [sample](public/weeks.csv), four weeks
-and 180 units on hand, expect a target of 199 and a gap of 19. Ten weeks gives
-a target of 484. Stock on hand changes the gap. It doesn't change the forecast.
-The model draws past weeks independently. Check for promotions, seasons and
-weeks when stock ran out before you rely on it.
+Have daily sales in Grist? [Export complete weeks](https://github.com/primitivesystemsdev/examples/tree/f84f4bd6271c40208b5cd2d1dab1652314126b98/python/stockroom/grist)
+and open `weeks.csv` in the planner. For the Grist sample, set **Lead time** to ten
+weeks and enter **180** under **Stock on hand**. Run the forecast to see a
+target of 484 units and a gap of 304.
+
+Changing your sales data clears the stock count. Enter your current stock to see
+the gap. You can adjust that count without rerunning the forecast. Check for
+promotions, seasonal changes and weeks when stock ran out.
 
 This page runs entirely in the tab. The app keeps the CSV out of URLs, browser
 storage, replay files and server requests. Choose **Clear** on a shared device.
@@ -136,7 +148,7 @@ and check the [input limits](lib/demand.ts).
 
 ## What happens if I close the tab?
 
-The browser stops the worker. **Save for later** stores a request on this
+The browser stops the worker. On the [sample planner](https://primitive-stockroom.vercel.app/), **Save for later** stores a request on this
 device. On return, **Run saved forecast** starts the calculation from the
 beginning. A completed result reopens without another run. Keep one tab
 open at a time. Browser storage holds one sample and the slider resets on
@@ -151,6 +163,9 @@ reload.
 
 The deployed demo is static. It saves the sample in this browser and never
 submits a hosted job. Only the built-in sample supports saving and downloading a replay.
+
+Want to check how a hosted worker retries a write? [Try the CLI example](https://github.com/primitivesystemsdev/examples/blob/cc6556acb9bb0de03be1a2b27e72344957ab1669/docs/hosted-export.md#try-the-export-without-cloning-the-repo)
+with 200 synthetic rows. The hosted step starts a separate trial.
 
 ## Test and build
 
