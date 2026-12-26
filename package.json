@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "test": "node --test lib/demo.test.mjs lib/distribution.test.ts",
+    "test": "node --test lib/demo.test.mjs lib/distribution.test.ts scripts/stockroom-input.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
