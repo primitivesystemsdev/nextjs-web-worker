@@ -89,15 +89,27 @@ storage, replay files and server requests. Choose **Clear** on a shared device.
 
 ### Keep a job after you close the tab
 
-Open **Run later with a Python worker**, [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0)
-and verify its checksum. From the extracted `stockroom-weekly/` directory,
-run the command shown in the planner. It selects the lead time you chose.
-For your own data, save the same CSV locally first. The command uses a
-placeholder path and cannot check whether your file matches edits in the tab.
+Open **Run later with a Python worker**, [download the v0.2.0 ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0)
+and verify its checksum. Choose **Terminal** or **FastAPI**. Both can
+create a project on macOS or Linux with Python 3.11+, SQLite and no extra
+packages.
 
-Review the saved input before [approving the local job](https://github.com/primitivesystemsdev/examples/tree/cc6556acb9bb0de03be1a2b27e72344957ab1669/python/stockroom#finish-in-another-python-process).
-You can close the terminal once the job is pending. Use a separate process on
-the same disk for the worker. To run TypeScript, follow the [Node.js guide](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
+From the extracted `stockroom-weekly/` folder, run the command the planner
+shows for your selection. It uses your lead time. For your own data, save
+the same CSV locally first. The command uses a placeholder path and cannot
+check whether your file matches edits in the tab.
+
+Review `first_worker/model.py` in the new private folder before approval.
+
+- **Terminal** (`--batch`). [Prepare and approve the job](https://github.com/primitivesystemsdev/examples/blob/618c84e42421a7e0a8815bfcdedcc31ec0c1b388/python/stockroom/README.md#finish-in-another-python-process)
+  starting at `revision=`. Version 0.1.0 still works for this path.
+- **FastAPI** (`--fastapi`). Follow the [generated README](https://github.com/primitivesystemsdev/examples/blob/618c84e42421a7e0a8815bfcdedcc31ec0c1b388/python/stockroom/FASTAPI.md)
+  to approve through the API and stop the server. Only the server needs
+  FastAPI and Uvicorn.
+
+Once the job is pending, finish it in a separate process on the same disk.
+To resume a job, keep its original folder and revision. For TypeScript,
+follow the [Node.js guide](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
 
 ### Check the target elsewhere
 

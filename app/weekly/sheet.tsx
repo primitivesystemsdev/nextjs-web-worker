@@ -23,25 +23,39 @@ const example = `week,units
 2026-03-16,50
 2026-03-23,41`;
 
-const workerGuide = "https://github.com/primitivesystemsdev/examples/tree/cc6556acb9bb0de03be1a2b27e72344957ab1669/python/stockroom";
-const pythonDownload = "https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0";
+const workerGuide = "https://github.com/primitivesystemsdev/examples/blob/618c84e42421a7e0a8815bfcdedcc31ec0c1b388/python/stockroom";
+const pythonDownload = "https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0";
 
-function LocalBatch({ horizon, sample }: { horizon: number; sample: boolean }) {
+function LocalWorker({ horizon, sample }: { horizon: number; sample: boolean }) {
+  const [api, setApi] = useState(false);
   // Only the validated lead time enters the command. Never interpolate an uploaded filename or CSV.
   const file = sample ? "stockroom/weeks.csv" : '"$HOME/weekly.csv"';
-  const folder = sample ? '"$HOME/stockroom-sample"' : '"$HOME/stockroom-batch"';
-  const command = `python3 -EBS -m stockroom ${file} --horizon ${horizon} --batch ${folder} &&\n  cd ${folder}`;
+  const name = api
+    ? (sample ? "stockroom-api-sample" : "stockroom-api")
+    : (sample ? "stockroom-sample" : "stockroom-batch");
+  const folder = `"$HOME/${name}"`;
+  const command = `python3 -EBS -m stockroom ${file} --horizon ${horizon} ${api ? "--fastapi" : "--batch"} ${folder} &&\n  cd ${folder}`;
   return <details className={styles.batch}>
     <summary>Run later with a Python worker</summary>
-    <p>On macOS or Linux with Python 3.11+ and SQLite, <a href={pythonDownload} target="_blank" rel="noreferrer">download and verify the worker ZIP ↗</a>.
+    <p>On macOS or Linux with Python 3.11+ and SQLite, <a href={pythonDownload} target="_blank" rel="noreferrer">download and verify the v0.2.0 ZIP ↗</a>.
       Open the extracted <code>stockroom-weekly</code> folder in a terminal.</p>
+    <div className={styles.settings}>
+      <label>Approve the job in
+        <select value={api ? "api" : "terminal"} onChange={e => setApi(e.currentTarget.value === "api")}>
+          <option value="terminal">Terminal</option>
+          <option value="api">FastAPI</option>
+        </select>
+      </label>
+    </div>
+    {api && <p>Use v0.2.0 for this option. Only the server needs FastAPI and Uvicorn.</p>}
     {!sample && <p>Save your weekly totals as <code>weekly.csv</code> in your home folder or change the path below.
-      The command reads that file, including any edits you saved to disk.</p>}
-    <pre><code>{command}</code></pre>
-    <p>Choose a new folder for each job. It stores your counts and settings locally. Review <code>first_worker/model.py</code>,
-      then follow the <a href={workerGuide + "#finish-in-another-python-process"}
-        target="_blank" rel="noreferrer">approval and worker steps ↗</a> from <code>revision=</code>.
-      The command above only prepares the files.</p>
+      The command reads the file on disk. Save any edits you made here first.</p>}
+    <pre aria-live="polite"><code>{command}</code></pre>
+    <p>This creates a private folder without installing packages or approving a job. Review <code>first_worker/model.py</code>, then {api
+      ? <>follow <a href={workerGuide + "/FASTAPI.md"} target="_blank" rel="noreferrer">the server and worker steps ↗</a> in the new folder’s <code>README.md</code>.</>
+      : <>start the <a href={workerGuide + "/README.md#finish-in-another-python-process"} target="_blank" rel="noreferrer">approval and worker steps ↗</a> at <code>revision=</code>.</>}
+    </p>
+    <p>Use a fresh folder for a new job. To resume one, keep its original folder and revision.</p>
   </details>;
 }
 
@@ -207,7 +221,7 @@ export default function Sheet() {
       </div>
       <p className="note">Seed 7 repeats the same draws. Each week is sampled independently. Seasonal changes, promotions and sales lost to stockouts can skew the estimate.</p>
       {gap !== null && <p className="note">Before ordering, check incoming deliveries and units already promised to customers.</p>}
-      {parsed.input && <LocalBatch horizon={parsed.input.horizon}
+      {parsed.input && <LocalWorker horizon={parsed.input.horizon}
         sample={csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example} />}
     </section>
   </div>;
