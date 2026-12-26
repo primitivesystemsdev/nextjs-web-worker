@@ -43,6 +43,21 @@ weeks. The [worker](lib/forecast.worker.ts) draws a reproducible sample,
 so its percentiles can differ slightly. Both treat past weeks as independent
 and ignore trends and seasonality.
 
+## Try the weekly planner in GitHub Codespaces
+
+Sign in and [review the settings](https://codespaces.new/primitivesystemsdev/nextjs-web-worker).
+Check who pays and your [quota](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) before selecting **Create codespace**.
+Compute and storage can cost money. In the terminal, run
+
+```sh
+nvm install 24.24.0 && npm ci --ignore-scripts && npm run build &&
+  python3 -m http.server 3000 --bind 127.0.0.1 --directory out
+```
+
+In **Ports**, forward 3000 if needed. Keep it **Private** and select **Open in Browser**.
+At `/weekly/`, select **Run 5,000 trials**. Expect 199 units, 19 above the sample stock.
+Stop the codespace when done. Save changes elsewhere before deleting it to end storage use.
+
 ## Use your own weekly totals
 
 Open [the weekly planner](http://localhost:3000/weekly/) on the development server.
@@ -59,10 +74,24 @@ weeks when stock ran out before you rely on it.
 
 This page runs entirely in the tab. The app keeps the CSV out of URLs, browser
 storage, replay files and server requests. Choose **Clear** on a shared device.
-To keep a calculation going after you close the tab, start from the same CSV
-in [Python](https://github.com/primitivesystemsdev/examples/tree/main/python/stockroom)
-or [Node.js](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
-Use a private directory for your own data.
+
+### Keep a job after you close the tab
+
+Open **Run later with a Python worker**, [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0)
+and verify its checksum. From the extracted `stockroom-weekly/` directory,
+run the command shown in the planner. It selects the lead time you chose.
+For your own data, save the same CSV locally first. The command uses a
+placeholder path and cannot check whether your file matches edits in the tab.
+
+Review the saved input before [approving the local job](https://github.com/primitivesystemsdev/examples/tree/cc6556acb9bb0de03be1a2b27e72344957ab1669/python/stockroom#finish-in-another-python-process).
+You can close the terminal once the job is pending. Use a separate process on
+the same disk for the worker. To run TypeScript, follow the [Node.js guide](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
+
+### Check the target elsewhere
+
+- [Compare four and ten weeks in Jupyter](https://github.com/primitivesystemsdev/examples/blob/cc6556acb9bb0de03be1a2b27e72344957ab1669/python/stockroom.ipynb).
+- [Move the stock and delivery sliders in marimo](https://molab.marimo.io/github/primitivesystemsdev/examples/blob/main/python/stockroom/lead_time.py/wasm).
+- [Add the planner to Open Mercato](https://github.com/primitivesystemsdev/mercato-stockroom/tree/v0.1.0). The module covers lead times from one to twelve weeks.
 
 ## Use the worker in another Next.js app
 

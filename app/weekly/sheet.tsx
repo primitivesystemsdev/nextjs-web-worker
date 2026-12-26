@@ -23,6 +23,28 @@ const example = `week,units
 2026-03-16,50
 2026-03-23,41`;
 
+const workerGuide = "https://github.com/primitivesystemsdev/examples/tree/cc6556acb9bb0de03be1a2b27e72344957ab1669/python/stockroom";
+const pythonDownload = "https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0";
+
+function LocalBatch({ horizon, sample }: { horizon: number; sample: boolean }) {
+  // Only the validated lead time enters the command. Never interpolate an uploaded filename or CSV.
+  const file = sample ? "stockroom/weeks.csv" : '"$HOME/weekly.csv"';
+  const folder = sample ? '"$HOME/stockroom-sample"' : '"$HOME/stockroom-batch"';
+  const command = `python3 -EBS -m stockroom ${file} --horizon ${horizon} --batch ${folder} &&\n  cd ${folder}`;
+  return <details className={styles.batch}>
+    <summary>Run later with a Python worker</summary>
+    <p>On macOS or Linux with Python 3.11+ and SQLite, <a href={pythonDownload} target="_blank" rel="noreferrer">download and verify the worker ZIP ↗</a>.
+      Open the extracted <code>stockroom-weekly</code> folder in a terminal.</p>
+    {!sample && <p>Save your weekly totals as <code>weekly.csv</code> in your home folder or change the path below.
+      The command reads that file, including any edits you saved to disk.</p>}
+    <pre><code>{command}</code></pre>
+    <p>Choose a new folder for each job. It stores your counts and settings locally. Review <code>first_worker/model.py</code>,
+      then follow the <a href={workerGuide + "#finish-in-another-python-process"}
+        target="_blank" rel="noreferrer">approval and worker steps ↗</a> from <code>revision=</code>.
+      The command above only prepares the files.</p>
+  </details>;
+}
+
 function History({ counts }: { counts: number[] }) {
   const recent = counts.slice(-16);
   const peak = Math.max(1, ...recent);
@@ -179,6 +201,8 @@ export default function Sheet() {
         </button>
       </div>
       <p className="note">Seed 7 repeats the same draws. Each week is sampled independently. Seasonal changes, promotions and sales lost to stockouts can skew the estimate.</p>
+      {parsed.input && <LocalBatch horizon={parsed.input.horizon}
+        sample={csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example} />}
     </section>
   </div>;
 }
