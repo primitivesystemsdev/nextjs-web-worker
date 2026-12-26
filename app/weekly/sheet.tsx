@@ -93,7 +93,7 @@ export default function Sheet() {
   function replace(text: string, message = "") {
     revision.current++;
     reset();
-    if (csv === example && text !== example) setStock("");
+    setStock("");
     setReading(false);
     setIssue(text.length > MAX_BYTES ? tooLarge : message);
     setCsv(text.length > MAX_BYTES ? "" : text);
@@ -142,12 +142,16 @@ export default function Sheet() {
             }} />
           <button className={styles.open} type="button" onClick={() => file.current?.click()}>Open CSV</button>
           <button className="link-button" type="button"
-            onClick={() => { replace(""); setStock(""); editor.current?.focus(); }}>Clear</button>
+            onClick={() => { replace(""); editor.current?.focus(); }}>Clear</button>
         </div>
       </div>
       <p className={styles.hint} id="csv-rules">
         Paste 4–520 complete weeks, oldest first. Use consecutive Monday dates and whole units.
         Enter 0 only for a week with no sales. <a href="/weeks.csv" download>Sample CSV ↓</a>
+      </p>
+      <p className={styles.hint}>
+        Daily sales in Grist? <a href="https://github.com/primitivesystemsdev/examples/tree/f84f4bd6271c40208b5cd2d1dab1652314126b98/python/stockroom/grist"
+          target="_blank" rel="noreferrer">Export weekly totals ↗</a>
       </p>
       <label className={styles.label} htmlFor="weekly-data">Date and units sold</label>
       <textarea id="weekly-data" ref={editor} rows={7} autoComplete="off" spellCheck={false}
@@ -187,6 +191,7 @@ export default function Sheet() {
         {result ? <>
           <p className="kicker">90th percentile · {period(weeks)}</p>
           <strong className={"units " + styles.total}>{format.format(result.p90)} <span>units</span></strong>
+          {stock === "" && <p>Enter stock on hand to see the gap.</p>}
           {gap !== null && <p>{gap > 0 ? format.format(gap) + " more to reach this level." : "Your stock covers this level."}</p>}
           <p>Median {format.format(result.p50)} · 10th percentile {format.format(result.p10)}</p>
         </> : <p>{running ? "Sampling weekly sales…" : state.status === "error"
@@ -201,6 +206,7 @@ export default function Sheet() {
         </button>
       </div>
       <p className="note">Seed 7 repeats the same draws. Each week is sampled independently. Seasonal changes, promotions and sales lost to stockouts can skew the estimate.</p>
+      {gap !== null && <p className="note">Before ordering, check incoming deliveries and units already promised to customers.</p>}
       {parsed.input && <LocalBatch horizon={parsed.input.horizon}
         sample={csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example} />}
     </section>

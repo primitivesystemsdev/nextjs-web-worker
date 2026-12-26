@@ -40,6 +40,11 @@ export default function Home() {
             <span>Save the request in Postgres and review the price before a Primitive job runs.</span>
           </a>
         </div>
+        <p className="note">
+          If the worker crashes after saving a file, will a retry save it twice? <a href="https://primitivesystems.dev/try" target="_blank" rel="noreferrer">Try a free hosted CSV export ↗</a>.
+          Use 200 synthetic rows and select <strong>Run worker crash</strong>.
+          Your sales stay in this tab.
+        </p>
       </section>
     </main>
     <footer className="wrap">
