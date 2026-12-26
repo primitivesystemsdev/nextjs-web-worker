@@ -34,7 +34,7 @@ export default function Weekly() {
           </a>
           <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/stockroom">
             <strong>In a Python process ↗</strong>
-            <span>Read the same CSV and save a batch in SQLite. Pick it up after a restart.</span>
+            <span>Approve in a terminal or with FastAPI. Finish the saved job on the same machine.</span>
           </a>
           <a href="https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals">
             <strong>In a TypeScript job ↗</strong>
