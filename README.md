@@ -7,11 +7,24 @@ period and run 5,000 trials in a browser worker. Close the tab, come back
 and reopen the last result. The sample uses twelve weeks of synthetic
 sales. You can try it without an account or an API key.
 
+Already have an app? [Copy the worker into a page](#use-the-worker-in-another-nextjs-app) or [try the same input on a server](HANDOFF.md).
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fprimitivesystemsdev%2Fnextjs-web-worker)
 
 ## Run it locally
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+From an empty parent directory, download the template and enter it.
+Skip this block if you've already cloned it.
+
+```sh
+npx --workspaces=false --yes --ignore-scripts create-next-app@16.5.2 stockroom \
+  --example https://github.com/primitivesystemsdev/nextjs-web-worker \
+  --skip-install --disable-git --use-npm --yes &&
+  cd stockroom
+```
+
+Install the locked dependencies and start the development server.
 
 ```sh
 npm ci --ignore-scripts
@@ -28,6 +41,47 @@ weeks. The [worker](lib/forecast.worker.ts) draws a reproducible sample,
 so its percentiles can differ slightly. Both treat past weeks as independent
 and ignore trends and seasonality.
 
+## Use the worker in another Next.js app
+
+You can skip the planner. In an existing TypeScript App Router project,
+create a new route such as `app/forecast/` (or `src/app/forecast/`). Copy
+[use-forecast.ts](lib/use-forecast.ts), [forecast.worker.ts](lib/forecast.worker.ts)
+and [demand.ts](lib/demand.ts) into that folder. Keep them together so
+Next.js can bundle the worker. Add this `page.tsx` alongside them.
+
+```tsx
+"use client";
+
+import { useForecast } from "./use-forecast";
+
+const input = {
+  history: [42, 38, 51, 47, 40, 55, 49, 44, 53, 46, 50, 41],
+  horizon: 4, trials: 5000, seed: 7,
+};
+
+export default function ForecastPage() {
+  const { state, run, cancel } = useForecast();
+  return (
+    <main>
+      {state.status === "running" ? (
+        <button onClick={cancel}>Cancel</button>
+      ) : (
+        <button onClick={() => run(input)}>{state.status === "idle" ? "Run" : "Run again"}</button>
+      )}
+      <p role="status">
+        {state.status === "complete" ? `${state.result.p90} units cover at least 90% of trials.` : state.status}
+      </p>
+    </main>
+  );
+}
+```
+
+Open `/forecast` and click **Run**. Expect 199 units. Each hook runs one
+worker at a time. Canceling or leaving the page stops it. **Run again**
+starts from scratch with the same input. Nothing goes into browser storage.
+To try another series, replace `history` with at least four weekly counts
+and check the [input limits](lib/demand.ts).
+
 ## What happens if I close the tab?
 
 The browser stops the worker. **Save for later** stores a request on this
@@ -41,7 +95,7 @@ reload.
 | Keep the page responsive | See how the [controller](lib/demo.ts) starts, stops and replaces a worker for the [planner](app/planner.tsx). |
 | Check a result in a second process | Select **Download replay** and [compare all six fields in Node.js](REPLAY.md). |
 | Finish a request after the tab closes | [Hand the input to a SQLite worker](WORKER.md) on a machine with persistent storage. |
-| Finish after a serverless request ends | [Keep the request in PostgreSQL](https://github.com/primitivesystemsdev/typescript-sdk/blob/ef4d9c70baadb54b241151c04c29f0f914de7ae6/examples/forecast/shadcn.md) and review a Primitive job before approving it. This needs a separate server. |
+| Finish after a serverless request ends | [Bring the same input to a Next.js server](HANDOFF.md), save it in PostgreSQL and let its owner review the cost before approving a Primitive job. |
 
 The deployed demo is static. It saves the sample in this browser and never
 submits a hosted job. It accepts only the built-in sales history.
