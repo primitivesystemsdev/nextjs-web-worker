@@ -1,7 +1,7 @@
 import Planner from "./planner";
 
 const source = "https://github.com/primitivesystemsdev/nextjs-web-worker";
-const sdk = "https://github.com/primitivesystemsdev/typescript-sdk/blob/ef4d9c70baadb54b241151c04c29f0f914de7ae6/examples/forecast";
+const sdk = "https://github.com/primitivesystemsdev/typescript-sdk/blob/f88dc185dd1dd84beb772291b99b1b03528a44f7/examples/forecast";
 
 function Arrow() {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -21,7 +21,7 @@ export default function Home() {
     <main className="wrap" id="plan">
       <div className="intro">
         <h1>Plan your next <em>restock.</em></h1>
-        <p>How long will your stock last? Start with twelve weeks of sample sales, then run a forecast on your device.</p>
+        <p>How long will your stock last? Start with twelve weeks of sample sales or <a href="/weekly/">use your own weekly totals</a>.</p>
       </div>
       <Planner />
       <section aria-labelledby="background" className="further">

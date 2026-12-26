@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useForecast } from "@/lib/use-forecast";
+import { weeklyInput } from "@/lib/weekly-input";
+import styles from "./sheet.module.css";
+
+const format = new Intl.NumberFormat("en-US");
+const period = (n: number) => n === 1 ? "1 week" : n + " weeks";
+const MAX_BYTES = 16_384;
+const tooLarge = "Choose up to 16 KB of weekly totals.";
+const example = `week,units
+2026-01-05,42
+2026-01-12,38
+2026-01-19,51
+2026-01-26,47
+2026-02-02,40
+2026-02-09,55
+2026-02-16,49
+2026-02-23,44
+2026-03-02,53
+2026-03-09,46
+2026-03-16,50
+2026-03-23,41`;
+
+function History({ counts }: { counts: number[] }) {
+  const recent = counts.slice(-16);
+  const peak = Math.max(1, ...recent);
+  return (
+    <figure className={styles.history}>
+      <div className={styles.bars} aria-hidden="true">
+        {recent.map((n, i) =>
+          <span key={i} style={{ height: n === 0 ? 0 : Math.max(2, n / peak * 100) + "%" }} />
+        )}
+      </div>
+      <figcaption className={styles.caption}>
+        <span>Last {period(recent.length)}</span>
+        <strong>{format.format(recent.reduce((a, b) => a + b, 0))} units sold</strong>
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function Sheet() {
+  const { state, run, cancel, reset } = useForecast();
+  const [csv, setCsv] = useState(example);
+  const [weeks, setWeeks] = useState(4);
+  const [stock, setStock] = useState("180");
+  const [issue, setIssue] = useState("");
+  const [reading, setReading] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const revision = useRef(0);
+
+  useEffect(() => {
+    const clear = () => {
+      revision.current++;
+      setCsv("");
+      setStock("");
+      setIssue("");
+      setReading(false);
+      reset();
+    };
+    window.addEventListener("pagehide", clear);
+    return () => {
+      revision.current++;
+      window.removeEventListener("pagehide", clear);
+    };
+  }, [reset]);
+
+  function replace(text: string, message = "") {
+    revision.current++;
+    reset();
+    if (csv === example && text !== example) setStock("");
+    setReading(false);
+    setIssue(text.length > MAX_BYTES ? tooLarge : message);
+    setCsv(text.length > MAX_BYTES ? "" : text);
+  }
+
+  async function openFile(upload: File) {
+    replace("");
+    if (upload.size > MAX_BYTES) return setIssue(tooLarge);
+    const stamp = revision.current;
+    setReading(true);
+    try {
+      const bytes = await upload.arrayBuffer();
+      if (stamp !== revision.current) return;
+      const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+      if (text) replace(text);
+      else replace("", "This CSV is empty.");
+    } catch {
+      if (stamp === revision.current) replace("", "Couldn’t read this file. Choose a UTF-8 CSV.");
+    }
+  }
+
+  const parsed = useMemo(() => {
+    if (!csv) return {};
+    try {
+      return { input: weeklyInput(csv, weeks) };
+    } catch (err) {
+      return { error: err instanceof RangeError ? err.message : "Check the dates and weekly counts." };
+    }
+  }, [csv, weeks]);
+  const problem = issue || parsed.error;
+  const available = /^(0|[1-9]\d{0,8})$/.test(stock) ? Number(stock) : null;
+  const result = state.status === "complete" && parsed.input ? state.result : null;
+  const gap = available !== null && result ? Math.max(0, result.p90 - available) : null;
+  const running = state.status === "running";
+
+  return <div className={"planner " + styles.sheet}>
+    <section className="explorer" aria-labelledby="weekly">
+      <div className="row">
+        <h2 id="weekly">Weekly sales</h2>
+        <div className={styles.tools}>
+          <input hidden type="file" ref={file} accept=".csv,text/csv" aria-label="Choose weekly CSV"
+            onChange={event => {
+              const upload = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (upload) void openFile(upload);
+            }} />
+          <button className={styles.open} type="button" onClick={() => file.current?.click()}>Open CSV</button>
+          <button className="link-button" type="button"
+            onClick={() => { replace(""); setStock(""); editor.current?.focus(); }}>Clear</button>
+        </div>
+      </div>
+      <p className={styles.hint} id="csv-rules">
+        Paste 4–520 complete weeks, oldest first. Use consecutive Monday dates and whole units.
+        Enter 0 only for a week with no sales. <a href="/weeks.csv" download>Sample CSV ↓</a>
+      </p>
+      <label className={styles.label} htmlFor="weekly-data">Date and units sold</label>
+      <textarea id="weekly-data" ref={editor} rows={7} autoComplete="off" spellCheck={false}
+        autoCapitalize="off" value={csv} aria-invalid={Boolean(problem)}
+        aria-describedby="csv-rules csv-message" placeholder={"week,units\n2026-01-05,42\n2026-01-12,38"}
+        onChange={e => replace(e.currentTarget.value)} />
+      <div className={styles.summary}>
+        <span id="csv-message" role="status" className={problem ? styles.warning : ""}>
+          {problem || (reading ? "Reading file…" : parsed.input
+            ? period(parsed.input.history.length) + (csv === example ? " of sample sales" : " ready")
+            : "Include the week,units header.")}
+        </span>
+        <button className="link-button" type="button" onClick={() => {
+          replace(example); setWeeks(4); setStock("180");
+        }}>Use sample</button>
+      </div>
+      {parsed.input && <History counts={parsed.input.history} />}
+    </section>
+    <section className="ticket" aria-labelledby="target">
+      <div className="kicker ticket-top"><span className="dot" />In this tab</div>
+      <h2 id="target">Stock target</h2>
+      <p className="description">How long until your next delivery?</p>
+      <div className={"spec " + styles.settings}>
+        <label>Lead time
+          <select value={weeks} onChange={e => { reset(); setWeeks(Number(e.currentTarget.value)); }}>
+            {Array.from({ length: 52 }, (_, i) => <option key={i} value={i + 1}>{period(i + 1)}</option>)}
+          </select>
+        </label>
+        <label>Stock on hand
+          <input type="text" inputMode="numeric" autoComplete="off" value={stock} placeholder="Optional"
+            aria-invalid={stock !== "" && available === null} aria-describedby="stock-message"
+            onChange={e => setStock(e.currentTarget.value)} />
+        </label>
+        <span id="stock-message">{stock !== "" && available === null && "Use a whole number from 0 to 999,999,999."}</span>
+      </div>
+      <div role="status" className="outcome" aria-atomic="true">
+        {result ? <>
+          <p className="kicker">90th percentile · {period(weeks)}</p>
+          <strong className={"units " + styles.total}>{format.format(result.p90)} <span>units</span></strong>
+          {gap !== null && <p>{gap > 0 ? format.format(gap) + " more to reach this level." : "Your stock covers this level."}</p>}
+          <p>Median {format.format(result.p50)} · 10th percentile {format.format(result.p10)}</p>
+        </> : <p>{running ? "Sampling weekly sales…" : state.status === "error"
+          ? "The worker couldn’t return a forecast. Try again." : state.status === "canceled"
+          ? "Forecast canceled." : "Find the stock level that covers at least 90% of simulated demand."}</p>}
+      </div>
+      <div className="actions">
+        <button type="button" className="primary" disabled={!running && (!parsed.input || reading)}
+          onClick={() => { if (running) cancel(); else if (parsed.input) run(parsed.input); }}>
+          {running ? "Cancel forecast" : result ? "Run again" : "Run 5,000 trials"}
+          <span aria-hidden="true">{running ? "×" : "→"}</span>
+        </button>
+      </div>
+      <p className="note">Seed 7 repeats the same draws. Each week is sampled independently. Seasonal changes, promotions and sales lost to stockouts can skew the estimate.</p>
+    </section>
+  </div>;
+}
