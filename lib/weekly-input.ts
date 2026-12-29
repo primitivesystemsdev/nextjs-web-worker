@@ -36,3 +36,22 @@ export function weeklyInput(csv: string, horizon: number): ForecastInput {
   if (history.length < LIMITS.historyMin) throw new RangeError(`CSV must have at least ${LIMITS.historyMin} weeks`);
   return parseForecastInput({ history, horizon, trials: 5000, seed: 7 });
 }
+
+// Compare the two generated formats locally. Never import or evaluate the chosen file.
+export async function matchesWeeklyJob(file: File, input: ForecastInput): Promise<boolean> {
+  if (!file.size || file.size > MAX_BYTES) return false;
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+  const { history, horizon, trials, seed } = input;
+  if (file.name.endsWith(".json")) {
+    return text === JSON.stringify({ history, horizon, trials, seed }) + "\n";
+  }
+
+  // stockroom-weekly v0.2.0 appends one sorted JSON assignment to stockroom/model.py.
+  // Check the original source too, so an unrelated Python file with that line cannot match.
+  const suffix = `\nINPUT = {"history": [${history.join(", ")}], "horizon": ${horizon}, "seed": ${seed}, "trials": ${trials}}\n`;
+  if (file.name !== "model.py" || !text.endsWith(suffix)) return false;
+  const source = new TextEncoder().encode(text.slice(0, -suffix.length));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", source));
+  const hex = Array.from(digest, n => n.toString(16).padStart(2, "0")).join("");
+  return hex === "9cd887e60fb47ebb73010a974236019de3ec7c45214c037f4abb48ddfafb1075";
+}

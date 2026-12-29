@@ -96,8 +96,19 @@ packages.
 
 From the extracted `stockroom-weekly/` folder, run the command the planner
 shows for your selection. It uses your lead time. For your own data, save
-the same CSV locally first. The command uses a placeholder path and cannot
-check whether your file matches edits in the tab.
+the same CSV locally first. The command uses a placeholder path.
+
+Before closing the tab, open **Check a job before approval** on HTTPS or
+localhost. Compare the new folder’s `first_worker/model.py` with the planner.
+For the
+[TypeScript worker](https://github.com/primitivesystemsdev/typescript-sdk/blob/761099b2e280fcd4f920b5d93bf57a48d0e9137f/examples/forecast/README.md#prepare-a-weekly-forecast-for-jobs),
+choose the `weekly.json` produced by `--prepare`. Use the original generated
+files. The check runs locally and compares the ordered counts, lead time,
+seed and trials. Dates and stock on hand are outside the job.
+
+If they differ, stop before approval. Save any edits to your CSV and prepare
+a fresh folder. Keep existing jobs and their revisions intact. Only the selected
+file is checked. This step never approves or starts work.
 
 Review `first_worker/model.py` in the new private folder before approval.
 

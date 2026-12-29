@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForecast } from "@/lib/use-forecast";
-import { weeklyInput } from "@/lib/weekly-input";
+import type { ForecastInput } from "@/lib/demand";
+import { matchesWeeklyJob, weeklyInput } from "@/lib/weekly-input";
 import styles from "./sheet.module.css";
 
 const format = new Intl.NumberFormat("en-US");
@@ -51,11 +52,49 @@ function LocalWorker({ horizon, sample }: { horizon: number; sample: boolean }) 
     {!sample && <p>Save your weekly totals as <code>weekly.csv</code> in your home folder or change the path below.
       The command reads the file on disk. Save any edits you made here first.</p>}
     <pre aria-live="polite"><code>{command}</code></pre>
-    <p>This creates a private folder without installing packages or approving a job. Review <code>first_worker/model.py</code>, then {api
+    <p>This creates a private folder. Compare the job below before approval. Review <code>first_worker/model.py</code>, then {api
       ? <>follow <a href={workerGuide + "/FASTAPI.md"} target="_blank" rel="noreferrer">the server and worker steps ↗</a> in the new folder’s <code>README.md</code>.</>
       : <>start the <a href={workerGuide + "/README.md#finish-in-another-python-process"} target="_blank" rel="noreferrer">approval and worker steps ↗</a> at <code>revision=</code>.</>}
     </p>
     <p>Use a fresh folder for a new job. To resume one, keep its original folder and revision.</p>
+  </details>;
+}
+
+function CheckJob({ input }: { input: ForecastInput }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const revision = useRef(0);
+  const [check, setCheck] = useState<{ input: ForecastInput; note: string }>();
+
+  async function compare(file: File) {
+    const stamp = ++revision.current;
+    setCheck({ input, note: "Comparing…" });
+    let note: string;
+    try {
+      note = await matchesWeeklyJob(file, input)
+        ? "The selected file matches the counts, lead time, seed and trials. Review the job before approving."
+        : "No match. Stop before approval. Check the CSV and lead time, then prepare a fresh copy.";
+    } catch {
+      note = "Couldn’t verify the file. Check the original file on HTTPS or localhost before approval.";
+    }
+    if (stamp === revision.current) setCheck({ input, note });
+  }
+
+  return <details className={styles.batch}>
+    <summary>Check a job before approval</summary>
+    <p>Edits here can differ from the file on disk. Choose the new Python project’s <code>first_worker/model.py</code> or
+      the <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/761099b2e280fcd4f920b5d93bf57a48d0e9137f/examples/forecast/README.md#prepare-a-weekly-forecast-for-jobs"
+        target="_blank" rel="noreferrer">TypeScript worker’s <code>weekly.json</code> ↗</a>.
+      This tab reads the file locally. Dates and stock on hand stay out of the calculation.</p>
+    <input hidden type="file" ref={picker} accept=".py,.json" aria-label="Choose prepared job file"
+      onChange={event => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) void compare(file);
+      }} />
+    <div className="secondary">
+      <button type="button" onClick={() => picker.current?.click()}>Compare job file</button>
+    </div>
+    <p role="status">{check?.input === input ? check.note : ""}</p>
   </details>;
 }
 
@@ -223,6 +262,7 @@ export default function Sheet() {
       {gap !== null && <p className="note">Before ordering, check incoming deliveries and units already promised to customers.</p>}
       {parsed.input && <LocalWorker horizon={parsed.input.horizon}
         sample={csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example} />}
+      {parsed.input && <CheckJob input={parsed.input} />}
     </section>
   </div>;
 }
