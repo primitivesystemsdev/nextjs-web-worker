@@ -55,3 +55,19 @@ export async function matchesWeeklyJob(file: File, input: ForecastInput): Promis
   const hex = Array.from(digest, n => n.toString(16).padStart(2, "0")).join("");
   return hex === "9cd887e60fb47ebb73010a974236019de3ec7c45214c037f4abb48ddfafb1075";
 }
+
+// Hold out the last complete period. Match stockroom.backtest's end-aligned
+// periods, each with at least four earlier weeks. Never include private data in shell text.
+export function weeklyBacktest(input: ForecastInput, sample: boolean) {
+  const { history, horizon } = input;
+  if (!Number.isInteger(horizon) || horizon < 1 || horizon > 12) return null;
+  const periods = Math.floor((history.length - LIMITS.historyMin) / horizon);
+  if (periods < 1) return null;
+  const file = sample ? "stockroom/weeks.csv" : '"$HOME/weekly.csv"';
+  return {
+    periods,
+    training: { ...input, history: history.slice(0, -horizon) },
+    sold: history.slice(-horizon).reduce((sum, n) => sum + n, 0),
+    prepare: `python3 -EBS -m stockroom.backtest ${file} "$HOME/weekly-check" --horizon ${horizon} &&\n  cd "$HOME/weekly-check" &&\n  python3 -EBS -m backtest status`,
+  };
+}

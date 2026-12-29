@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForecast } from "@/lib/use-forecast";
 import type { ForecastInput } from "@/lib/demand";
-import { matchesWeeklyJob, weeklyInput } from "@/lib/weekly-input";
+import { matchesWeeklyJob, weeklyBacktest, weeklyInput } from "@/lib/weekly-input";
 import styles from "./sheet.module.css";
 
 const format = new Intl.NumberFormat("en-US");
@@ -58,6 +58,59 @@ function LocalWorker({ horizon, sample }: { horizon: number; sample: boolean }) 
     </p>
     <p>Use a fresh folder for a new job. To resume one, keep its original folder and revision.</p>
   </details>;
+}
+
+const backtestZip = "https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.3.0";
+const backtestGuide = "https://github.com/primitivesystemsdev/examples/blob/3efd6baa65a026eea960f92b468a4e959df2a2d8/python/stockroom-weekly.md#would-the-forecast-have-covered-last-weeks-sales";
+
+function Backtest({ input, sample, worker }: {
+  input: ForecastInput; sample: boolean; worker: ReturnType<typeof useForecast>;
+}) {
+  const plan = weeklyBacktest(input, sample);
+  const { state, run, cancel } = worker;
+  const running = state.status === "running";
+  const last = input.horizon === 1 ? "last week" : "the last " + period(input.horizon);
+  const difference = plan && state.status === "complete" ? state.result.p90 - plan.sold : null;
+
+  return <section id="backtest" className={styles.past} aria-labelledby="past-title">
+    <div className="row">
+      <h3 id="past-title">Past sales check</h3>
+      {plan && <button type="button" className="link-button"
+        onClick={() => running ? cancel() : run(plan.training)}>
+        {running ? "Cancel check" : "Test " + last}
+      </button>}
+    </div>
+    {!plan ? <p>{input.horizon > 12
+      ? "The backtest supports lead times of 1–12 weeks."
+      : `Use at least ${4 + input.horizon} complete weeks so the forecast has four earlier weeks to draw from.`}</p>
+      : <>
+        <div role="status" aria-atomic="true">
+          {state.status === "complete" && difference !== null
+            ? <p className={styles.score}>
+              <span>90th percentile <strong>{format.format(state.result.p90)}</strong></span>
+              <span>Sold <strong>{format.format(plan.sold)}</strong></span>
+              <strong className={difference < 0 ? styles.warning : undefined}>
+                {difference === 0 ? "Exact match" : format.format(Math.abs(difference)) + (difference > 0 ? " to spare" : " short")}
+              </strong>
+            </p>
+            : <p>{running ? "Calculating from earlier weeks…" : state.status === "error"
+              ? "Couldn’t check this period. Try again." : state.status === "canceled"
+              ? "Check canceled." : `Use only the first ${period(plan.training.history.length)} to predict sales for ${last}.`}</p>}
+        </div>
+        <details className={styles.batch}>
+          <summary>{plan.periods === 1 ? "Test this period" : `Backtest ${plan.periods} periods`} with Python</summary>
+          <p>Each {input.horizon}-week forecast uses only earlier sales. The worker saves each result so you can close the terminal, resume later and try extra stock.</p>
+          {sample && input.horizon === 1 && <p>The sample targets covered 7 of 8 weeks. Four extra units would have covered February 9 too. Future sales can differ.</p>}
+          <p>Already started? Run <code>python3 -EBS -m backtest status</code> in the original folder first.</p>
+          <p>For a new check on macOS or Linux with Python 3.11+ and SQLite, <a href={backtestZip} target="_blank" rel="noreferrer">download and verify the v0.3.0 ZIP ↗</a>.
+            Start in the extracted <code>stockroom-weekly</code> folder. This saves a private copy of your sales history.</p>
+          {!sample && <p>Save your edits to <code>weekly.csv</code> in your home folder first. Python reads that file on disk.</p>}
+          <pre aria-live="polite"><code>{plan.prepare}</code></pre>
+          <p>Expect {plan.periods} unapproved {plan.periods === 1 ? "period" : "periods"}. Review <code>history.json</code> and <code>backtest/</code> in the new private folder.
+            Continue at <a href={backtestGuide} target="_blank" rel="noreferrer">the approval step ↗</a>. The guide uses eight one-week periods.</p>
+        </details>
+      </>}
+  </section>;
 }
 
 function CheckJob({ input }: { input: ForecastInput }) {
@@ -117,7 +170,13 @@ function History({ counts }: { counts: number[] }) {
 }
 
 export default function Sheet() {
-  const { state, run, cancel, reset } = useForecast();
+  const { state, run, cancel, reset: resetForecast } = useForecast();
+  const past = useForecast();
+  const resetPast = past.reset;
+  const reset = useCallback(() => {
+    resetForecast();
+    resetPast();
+  }, [resetForecast, resetPast]);
   const [csv, setCsv] = useState(example);
   const [weeks, setWeeks] = useState(4);
   const [stock, setStock] = useState("180");
@@ -176,6 +235,7 @@ export default function Sheet() {
       return { error: err instanceof RangeError ? err.message : "Check the dates and weekly counts." };
     }
   }, [csv, weeks]);
+  const sample = csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example;
   const problem = issue || parsed.error;
   const available = /^(0|[1-9]\d{0,8})$/.test(stock) ? Number(stock) : null;
   const result = state.status === "complete" && parsed.input ? state.result : null;
@@ -222,6 +282,7 @@ export default function Sheet() {
         }}>Use sample</button>
       </div>
       {parsed.input && <History counts={parsed.input.history} />}
+      {parsed.input && <Backtest input={parsed.input} sample={sample} worker={past} />}
     </section>
     <section className="ticket" aria-labelledby="target">
       <div className="kicker ticket-top"><span className="dot" />In this tab</div>
@@ -260,8 +321,7 @@ export default function Sheet() {
       </div>
       <p className="note">Seed 7 repeats the same draws. Each week is sampled independently. Seasonal changes, promotions and sales lost to stockouts can skew the estimate.</p>
       {gap !== null && <p className="note">Before ordering, check incoming deliveries and units already promised to customers.</p>}
-      {parsed.input && <LocalWorker horizon={parsed.input.horizon}
-        sample={csv.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n").replace(/\n$/, "") === example} />}
+      {parsed.input && <LocalWorker horizon={parsed.input.horizon} sample={sample} />}
       {parsed.input && <CheckJob input={parsed.input} />}
     </section>
   </div>;

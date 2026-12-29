@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { matchesWeeklyJob, weeklyInput } from "./weekly-input.ts";
+import { forecast } from "./demand.ts";
+import { matchesWeeklyJob, weeklyBacktest, weeklyInput } from "./weekly-input.ts";
 
 const FOUR = ["2025-01-06,0", "2025-01-13,12", "2025-01-20,7", "2025-01-27,1000000"];
 const FOUR_COUNTS = [0, 12, 7, 1000000];
@@ -139,4 +141,54 @@ test("compares the prepared job with this sheet, including order and settings", 
   assert.equal(await matchesWeeklyJob(new File([tampered], "model.py"), input), false);
   assert.equal(await matchesWeeklyJob(new File([content + content], "weekly.json"), input), false);
   assert.equal(await matchesWeeklyJob(new File(["x".repeat(16385)], "weekly.json"), input), false);
+});
+
+test("the final four weeks stay out of the backtest forecast", async () => {
+  const sample = readFileSync(new URL("../public/weeks.csv", import.meta.url), "utf8");
+  const input = weeklyInput(sample, 4);
+  const plan = weeklyBacktest(input, true);
+  assert.ok(plan);
+  assert.equal(plan.periods, 2);
+  assert.equal(plan.sold, 190);
+  assert.deepEqual(plan.training.history, [42, 38, 51, 47, 40, 55, 49, 44]);
+  assert.equal((await forecast(plan.training)).p90, 197);
+  assert.equal((await forecast(input)).p90, 199);
+  assert.equal(plan.prepare, [
+    'python3 -EBS -m stockroom.backtest stockroom/weeks.csv "$HOME/weekly-check" --horizon 4 &&',
+    '  cd "$HOME/weekly-check" &&',
+    "  python3 -EBS -m backtest status",
+  ].join("\n"));
+
+  const edited = weeklyBacktest(weeklyInput(sample.replace("03-23,41", "03-23,987654"), 4), false);
+  assert.ok(edited);
+  assert.deepEqual(edited.training, plan.training);
+  assert.equal(edited.sold, 987803);
+  assert.equal(edited.prepare, plan.prepare.replace("stockroom/weeks.csv", '"$HOME/weekly.csv"'));
+});
+
+test("the sample missed one of eight one-week periods by four units", async () => {
+  const sample = readFileSync(new URL("../public/weeks.csv", import.meta.url), "utf8");
+  const input = weeklyInput(sample, 1);
+  assert.equal(weeklyBacktest(input, true)?.periods, 8);
+  const misses = [];
+  for (let end = 5; end <= input.history.length; end++) {
+    const plan = weeklyBacktest({ ...input, history: input.history.slice(0, end) }, false);
+    assert.ok(plan);
+    const { p90 } = await forecast(plan.training);
+    if (p90 < plan.sold) misses.push({ end, p90, sold: plan.sold });
+  }
+  assert.deepEqual(misses, [{ end: 6, p90: 51, sold: 55 }]);
+});
+
+test("backtests need four earlier weeks and whole periods of 1–12 weeks", () => {
+  const plan = (n: number, horizon: number) =>
+    weeklyBacktest(weeklyInput(csv(weeks("2015-01-05", n)), horizon), false);
+  assert.equal(plan(4, 1), null);
+  assert.equal(plan(5, 1)?.periods, 1);
+  assert.equal(plan(15, 12), null);
+  assert.equal(plan(16, 12)?.periods, 1);
+  assert.equal(plan(17, 12)?.training.history.length, 5);
+  assert.equal(plan(520, 12)?.periods, 43);
+  assert.equal(plan(520, 1)?.periods, 516);
+  for (const horizon of [13, 52]) assert.equal(plan(520, horizon), null);
 });
