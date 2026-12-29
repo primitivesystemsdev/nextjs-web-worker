@@ -1,8 +1,20 @@
 # Move a Stockroom forecast to your Next.js server
 
-Try ten weeks with seed 7. The browser simulates 5,000 futures and gives a p90 of **484 units**. Carry the same counts and settings into an app where the owner can approve the work and check the answer from another device.
+## Compare the Supabase sample offline
+
+On the [sample planner](https://primitive-stockroom.vercel.app/), run four weeks with the default seed 7 and select **Download replay**. From Stockroom with Node 24.24+ on 24.x, check the download before setting up another app.
+
+```sh
+node scripts/replay.mjs "$HOME/Downloads/forecast-replay.json" --next-supabase
+```
+
+Expect **199 units** at p90. This checks the exact sample and all six results locally. It needs no SDK checkout, account or keys. The [Next.js and Supabase recipe](https://github.com/primitivesystemsdev/examples/tree/832a707779e35b0c9f5ea0dbf6c40738bb87fa0a/examples/next-supabase-forecast#try-the-calculation-and-request-checks-offline) uses the same calculation and its own copy of that input. It never imports your file, browser ID or weekly CSV.
+
+The recipe starts with a separate Next.js app and its own pinned SDK. Preview the 18 new files with `--check` before installing them. Run its offline route tests and stop before **Connect the app**. A live quote needs Supabase Auth, PostgreSQL and a separately deployed Primitive job. It creates a new request. Save its link before approving any spend. If the reply disappears, reopen that link as the same owner and choose **Check result**. Never repeat approval.
 
 ## Check the input offline
+
+For a custom server with different settings, follow the rest of this guide instead. Try ten weeks with seed 7. The browser simulates 5,000 futures and gives a p90 of **484 units**. Carry the same counts and settings into an app where the owner can approve the work and check the answer from another device.
 
 Download the finished sample. Follow [Prepare the input offline](WORKER.md#prepare-the-input-offline) through `worker-input.mjs` and stop there. Skip the local queue. The exporter compares all six statistics before writing `input.json` outside both projects.
 

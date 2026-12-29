@@ -2,6 +2,8 @@
 
 Finish a sample forecast and download `forecast-replay.json`. This file contains only the synthetic sales counts, settings, six expected statistics and SDK revision. It excludes browser identifiers. Anyone can edit the file, so a match checks reproducibility only.
 
+Considering a server with Supabase Auth? [Check the four-week sample without an SDK checkout](HANDOFF.md#compare-the-supabase-sample-offline). For other settings, keep your download and continue below.
+
 Use Node 24.24+ and a local checkout of [the pinned TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/tree/ef4d9c70baadb54b241151c04c29f0f914de7ae6). Keep the download outside the project. From the app directory run the following command, replacing the final path with your checkout.
 
 ```sh
