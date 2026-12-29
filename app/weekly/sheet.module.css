@@ -39,6 +39,15 @@
 .batch p { margin-top: 8px; font-size: .91rem; }
 .batch pre { white-space: pre-wrap; user-select: all; padding: 12px; border-radius: 8px; background: var(--paper); color: var(--ink); }
 .batch code { font: .85rem/1.55 var(--mono); }
+.past { margin-top: 20px; border-top: 1px solid var(--hair); padding-top: 14px; color: var(--muted); font-size: .94rem; }
+.past h3 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -.02em; }
+.past h3, .score span strong { color: var(--ink); }
+.past .batch { border: 0; margin-top: 6px; }
+.past summary, .past a { color: var(--green); }
+.past summary { font-weight: 550; }
+.past pre { margin-bottom: 0; }
+.score { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.score > strong:not(.warning) { color: var(--green); }
 @media (max-width: 480px) {
   .tools { gap: 10px; }
   .open { padding-inline: 10px; }
