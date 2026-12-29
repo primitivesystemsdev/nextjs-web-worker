@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { weeklyInput } from "./weekly-input.ts";
+import { matchesWeeklyJob, weeklyInput } from "./weekly-input.ts";
 
 const FOUR = ["2025-01-06,0", "2025-01-13,12", "2025-01-20,7", "2025-01-27,1000000"];
 const FOUR_COUNTS = [0, 12, 7, 1000000];
@@ -125,4 +125,18 @@ test("errors never contain the input", () => {
       return true;
     });
   }
+});
+
+test("compares the prepared job with this sheet, including order and settings", async () => {
+  const input = weeklyInput(csv(FOUR), 4);
+  const content = '{"history":[0,12,7,1000000],"horizon":4,"trials":5000,"seed":7}\n';
+  const file = new File([content], "weekly.json");
+  assert.equal(await matchesWeeklyJob(file, input), true);
+  for (const change of [{ history: [0, 7, 12, 1000000] }, { horizon: 10 }, { seed: 8 }, { trials: 100 }]) {
+    assert.equal(await matchesWeeklyJob(file, { ...input, ...change }), false);
+  }
+  const tampered = 'print("unexpected")\n\nINPUT = {"history": [0, 12, 7, 1000000], "horizon": 4, "seed": 7, "trials": 5000}\n';
+  assert.equal(await matchesWeeklyJob(new File([tampered], "model.py"), input), false);
+  assert.equal(await matchesWeeklyJob(new File([content + content], "weekly.json"), input), false);
+  assert.equal(await matchesWeeklyJob(new File(["x".repeat(16385)], "weekly.json"), input), false);
 });
