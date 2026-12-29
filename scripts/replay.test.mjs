@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { SAMPLE } from "../lib/demo.ts";
 import { forecast } from "../lib/demand.ts";
@@ -63,4 +68,37 @@ test("compare all six result fields against the pinned SDK", { skip: !sdkRoot },
     const expected = { ...saved.expected, [key]: saved.expected[key] + 1 };
     await assert.rejects(compareReplay({ ...saved, expected }, sdkRoot), /mismatch/);
   }
+});
+
+test("--next-supabase checks the fixed sample and all six fields without an SDK checkout", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "stockroom replay-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("./replay.mjs", import.meta.url));
+  const file = "forecast-replay.json";
+  async function check(json, error) {
+    await writeFile(join(dir, file), json);
+    const result = spawnSync(process.execPath, [cli, file, "--next-supabase"], {
+      cwd: dir, encoding: "utf8", env: {}, timeout: 10000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, error ? 1 : 0);
+    if (error) {
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, error);
+      assert.doesNotMatch(result.stderr, /private-local-id/);
+    } else {
+      assert.equal(result.stderr, "");
+      assert.match(result.stdout, /Matched .* offline.*199 units.*No request created/);
+    }
+    assert.deepEqual(await readdir(dir), [file]);
+  }
+
+  const replay = await createReplay(await finished());
+  await check(replay);
+  await check(await createReplay(await finished(10)), /four-week sample/);
+  await check(await createReplay(await finished(4, 8)), /seed 7/);
+  const record = JSON.parse(replay);
+  await check(JSON.stringify({ ...record, id: "private-local-id" }), /Expected a forecast replay/);
+  record.expected.mean++;
+  await check(JSON.stringify(record), /Result mismatch/);
 });
