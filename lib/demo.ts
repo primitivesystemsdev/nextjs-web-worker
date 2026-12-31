@@ -54,6 +54,7 @@ function failure(error: string, request: SavedRequest | null = null, result: For
 export function createDemo(onChange: (state: DemoState) => void, options: Options = {}) {
   const storage = () => options.storage ?? window.localStorage;
   let worker: Worker | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
   let state = restore();
 
@@ -87,6 +88,8 @@ export function createDemo(onChange: (state: DemoState) => void, options: Option
   }
 
   function release() {
+    clearTimeout(timer);
+    timer = undefined;
     const active = worker;
     worker = undefined;
     active?.terminate();
@@ -124,14 +127,18 @@ export function createDemo(onChange: (state: DemoState) => void, options: Option
       update(failure("Could not save this run. Check browser storage before retrying.", request));
       return;
     }
-    const failed = () => {
+    const failed = (message = "The worker stopped unexpectedly. Retry the same saved forecast.") => {
       release();
-      update(failure("The worker stopped unexpectedly. Retry the same saved forecast.", request));
+      update(failure(message, request));
     };
     try {
       const active = options.createWorker?.() ??
         new Worker(new URL("./forecast.worker.ts", import.meta.url), { type: "module" });
       worker = active;
+      // Bound loading and calculation together, as in the weekly planner.
+      timer = setTimeout(() => {
+        if (worker === active) failed("No reply after 15 seconds. The worker stopped. You can run the saved forecast again.");
+      }, 15_000);
       active.onerror = active.onmessageerror = () => { if (worker === active) failed(); };
       active.onmessage = event => {
         if (worker !== active) return;
